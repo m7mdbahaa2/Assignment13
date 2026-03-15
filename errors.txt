@@ -1,0 +1,503 @@
+Week12 
+=========
+# 1) cross-env مش شغال
+
+### الخطأ
+
+```
+Cannot find module cross-env
+```
+
+### السبب
+
+* node_modules بايظة
+* مسار فيه أقواس ومسافات
+* اعتماد غير ضروري على cross-env في Windows
+
+### الحل
+
+* انقل المشروع لمسار بدون أقواس
+* امسح node_modules و package-lock.json
+* npm install
+* أو استغنى عن cross-env واستخدم:
+
+```json
+"start:dev": "set NODE_ENV=development&& node --watch ./src/main.js"
+```
+
+مرجع Node CLI:
+[https://nodejs.org/api/cli.html](https://nodejs.org/api/cli.html)
+
+---
+
+# 2) connect غير معرف في Mongoose
+
+### الخطأ
+
+```
+connect is not defined
+```
+
+### السبب
+
+استدعيت connect بدون mongoose.
+
+### الغلط
+
+```js
+await connect(DB_URI);
+```
+
+### الصح
+
+```js
+await mongoose.connect(DB_URI);
+```
+
+مرجع Mongoose:
+[https://mongoosejs.com/docs/connections.html](https://mongoosejs.com/docs/connections.html)
+
+---
+
+# 3) dotenv لا يقرأ الملف
+
+### السبب
+
+استخدمت process.env قبل تشغيل config().
+
+### الدرس
+
+ترتيب التنفيذ مهم.
+حمّل dotenv أولًا ثم اقرأ القيم.
+
+مرجع dotenv:
+[https://www.npmjs.com/package/dotenv](https://www.npmjs.com/package/dotenv)
+
+---
+
+# 4) Module not found لمسار enums
+
+### الخطأ
+
+```
+ERR_MODULE_NOT_FOUND
+```
+
+### السبب
+
+* index.js غير موجود
+* اختلاف في الحروف الكبيرة
+* مسار غير مطابق
+
+### الدرس
+
+ESM حساس لحالة الحروف.
+Windows لا يكشف المشكلة.
+Linux يكشفها.
+
+مرجع ESM:
+[https://nodejs.org/api/esm.html](https://nodejs.org/api/esm.html)
+
+---
+
+# 5) استخدام enum بشكل خاطئ في Mongoose
+
+### الغلط
+
+```js
+enum: Object.values(genderEnum.Male)
+```
+
+Male رقم.
+Object.values على رقم = [].
+
+### الصح
+
+```js
+enum: Object.values(genderEnum)
+```
+
+مرجع enums:
+[https://mongoosejs.com/docs/schematypes.html#enums](https://mongoosejs.com/docs/schematypes.html#enums)
+
+---
+
+# 6) import باسم غير موجود
+
+### الخطأ
+
+```
+does not provide an export named 'users'
+```
+
+### السبب
+
+صدّرت userModel
+واستوردت users.
+
+### الدرس
+
+ESM لا يخترع أسماء.
+الاسم يجب أن يطابق export حرفيًا.
+
+مرجع named exports:
+[https://nodejs.org/api/esm.html#export-statements](https://nodejs.org/api/esm.html#export-statements)
+
+---
+
+# 7) Assignment to constant variable
+
+### الغلط
+
+```js
+const { password } = inputs;
+password = hashedPassword;
+```
+
+### السبب
+
+const لا يعاد تعيينه.
+
+### الصح
+
+```js
+const hashedPassword = await hash(password, SALT_ROUND);
+
+options: { email, password: hashedPassword }
+```
+
+مرجع const:
+[https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const)
+
+---
+
+# 8) user is not defined في signin
+
+### الغلط
+
+```js
+user.password
+```
+
+### السبب
+
+المتغير اسمه emailExist.
+
+### الصح
+
+```js
+emailExist.password
+```
+
+---
+
+# 9) استخدام console بدل إدارة خطأ حقيقية
+
+### الغلط
+
+```js
+return console.log("Invalid Password");
+```
+
+### المشكلة
+
+* لا يرجع response
+* لا يرمي error
+* لا يحمي من enumeration attack
+
+### الأفضل
+
+```js
+throw new Error("Invalid credentials");
+```
+
+مرجع OWASP:
+[https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+
+---
+
+# 10) تسريب MongoDB URI
+
+### الخطأ
+
+وضعت username + password صريحين.
+
+### الخطر
+
+أي شخص يرى الريبو يدخل على الداتا.
+
+### الحل
+
+* غيّر كلمة السر فورًا
+* أضف .env إلى .gitignore
+
+مرجع Atlas security:
+[https://www.mongodb.com/docs/atlas/security/](https://www.mongodb.com/docs/atlas/security/)
+
+---
+
+# النمط المتكرر في أخطائك
+
+لاحظ التالي:
+
+* أخطاء أسماء variables
+* عدم مطابقة export مع import
+* استخدام متغير غير معرف
+* عدم فهم execution order
+* مشاكل environment
+
+هذه ليست أخطاء متقدمة.
+هذه أخطاء تركيز وانتباه.
+
+---
+
+# سؤال صريح لك
+
+هل تقرأ رسالة الخطأ كاملة قبل أن تعدل الكود؟
+أم تعدل بشكل عشوائي؟
+
+Backend ليس كتابة كود.
+Backend تشخيص.
+
+ابدأ دائمًا بـ:
+
+1. اقرأ أول سطر في الخطأ
+2. حدد الملف
+3. حدد السطر
+4. اسأل: ما المتغير غير المعرف؟
+5. هل الاسم مطابق؟
+
+لو التزمت بهذه الخمس خطوات
+80٪ من أخطائك ستختفي.
+
+لو أردت
+أعمل لك checklist احترافية للتصحيح تستخدمها في أي مشروع.
+
+=====================================================================================================
+week14 - session1
+-------------------
+تمام، أنا هجمعلك كل الأخطاء اللي اتكلمنا عليها سابقًا مع اللي انت واجهته فعليًا في المشروع، مش بس اللي أخدناه دلوقتي، وهظبطها كملف واحد مرتب مع السبب والحل لكل واحدة بحيث يبقى مرجع كامل.
+
+---
+
+# ملف مرجعي شامل للأخطاء والحلول – SarahaApp
+
+## 1. CryptoJS – `Cannot read properties of undefined (reading 'words')`
+
+**المشكلة:**
+تم تمرير `undefined` للتشفير.
+
+**سبب الخطأ:**
+
+* `Secret_key` لم يتم تحميله من ملف `.env`.
+* أحيانًا `phoneNo` رقم وليس string.
+
+**الحل:**
+
+```js
+const encryptedPhone = CryptoJS.AES.encrypt(String(phoneNo), Secret_key).toString();
+```
+
+---
+
+## 2. JWT – `secretOrPrivateKey must have a value`
+
+**المشكلة:**
+JWT لم يتم توقيعه بسبب غياب المفتاح.
+
+**سبب الخطأ:**
+
+* `access_signature` أو `refresh_signature` كانت فارغة.
+* غالبًا `role` في DB لا يطابق enum.
+
+**الحل:**
+
+```js
+let role = Number(user.role);
+switch (role) {
+  case roleEnum.User:
+    access_signature = Encryption_Access_key_User;
+    refresh_signature = Encryption_Refresh_key_User;
+    break;
+  case roleEnum.Admin:
+    access_signature = Encryption_Access_key_Admin;
+    refresh_signature = Encryption_Refresh_key_Admin;
+    break;
+  default:
+    throw new Error("Invalid role");
+}
+```
+
+---
+
+## 3. Environment Variables Not Loaded
+
+**المشكلة:**
+`Secret_key`, `Encryption_Access_key_User` غير معرفين.
+
+**الحل:**
+
+```js
+import { config } from "dotenv";
+config({ path: "./config/.env.development" });
+
+if (!process.env.Secret_key) throw new Error("Secret_key missing");
+```
+
+---
+
+## 4. bcrypt Compare Logic
+
+**المشكلة:**
+التحقق من كلمة المرور كان خاطئ.
+
+**الحل:**
+
+```js
+const checkPassword = await compare(password, emailExist.password);
+```
+
+---
+
+## 5. const Reassignment Error
+
+**المشكلة:**
+حاولت تعيد تعيين `const password`.
+
+**الحل:**
+
+```js
+const hashedPassword = await hash(password, SALT_ROUND);
+```
+
+---
+
+## 6. Encryption Type Problem عند Decrypt
+
+**المشكلة:**
+فك التشفير بدون UTF8 يعطي نص فارغ.
+
+**الحل:**
+
+```js
+const originalPhoneNo = CryptoJS.AES.decrypt(emailExist.phoneNo, Secret_key).toString(CryptoJS.enc.Utf8);
+```
+
+---
+
+## 7. Switch on Role Not Working
+
+**المشكلة:**
+`switch(user.role)` لم يعمل رغم أن القيمة 0.
+
+**سبب الخطأ:**
+
+* `user.role` من الـ DB رجع string `'0'` وليس number `0`.
+
+**الحل:**
+
+```js
+let role = Number(user.role); // تحويل لقيمة رقمية
+switch (role) { ... }
+```
+
+---
+
+## 8. Google OAuth – login/signup mismatch
+
+**المشكلة:**
+`signupWithGmail` كان يتوقع object لكن مررت token كـ string.
+
+**الحل:**
+
+```js
+return await signupWithGmail({ idToken: token });
+```
+
+---
+
+## 9. Google OAuth – Verified Email Check
+
+**المشكلة:**
+مستخدم بيفتح حساب Gmail غير موثق.
+
+**الحل:**
+
+```js
+if (!payload.email_verified) throw new Error("Email must be verified");
+```
+
+---
+
+## 10. DB Provider Logic
+
+**المشكلة:**
+المستخدم موجود على النظام (`System`) وحاول يعمل login بـ Google.
+
+**الحل:**
+
+```js
+if (user.provider === providerEnum.System) {
+  return { message: "Login with your password" };
+} else {
+  return await loginWithGmail(idToken);
+}
+```
+
+---
+
+## 11. Axios / Fetch / API Handling (مشاكل جانبية)
+
+**المشكلة:**
+كان فيه أخطاء في التعامل مع payload من Google API أو fetch.
+
+**الحل:**
+
+* دائماً destructure الـ payload من Google Token بشكل صحيح:
+
+```js
+const { email, name, picture, email_verified } = payload;
+```
+
+---
+
+## 12. VS Code / Node Path Issues
+
+**المشكلة:**
+مسارات الملفات في Windows أحياناً تحط `%20` بدل space.
+
+**الحل:**
+
+```js
+import { resolve } from "node:path";
+resolve("D:/Node.Js C45/Eng Yousef Taha/SarahaApp-UsefTaha/config/.env.development");
+```
+
+---
+
+## 13. Node Execution – PowerShell Script Errors
+
+**المشكلة:**
+PowerShell يمنع السكربتات.
+
+**الحل:**
+
+```powershell
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+---
+
+## خلاصة الإجراءات
+
+* أي قيمة مهمة من env أو DB يجب التأكد من type.
+* جميع المفاتيح المستخدمة في CryptoJS و JWT يجب التأكد من وجودها قبل الاستخدام.
+* Google OAuth يتطلب التحقق من `email_verified`.
+* التحويل بين string و number أساسي خاصة في الـ enums.
+* استخدام destructuring يقلل الأخطاء عند التعامل مع payload من API.
+
+---
+
+لو تحب، أقدر أجهزلك نسخة `.md` جاهزة تمامًا للـ VS Code، فيها ألوان وعناوين واضحة لكل قسم + code blocks جاهزة، بحيث تبقى دليل debug كامل لأي مشروع مستقبلي.
+
+تحب أعملها؟
